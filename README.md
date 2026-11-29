@@ -1,7 +1,7 @@
 # Anežka – plavecké časy
 
 Interaktivní přehled závodních časů plavkyně Anežky (ročník 2014, oddíl **Krokodýl Brno**). Stránka ukazuje, jak se Anežka v jednotlivých disciplínách zlepšuje, a slouží zároveň jako místo, kam se zapisují nové časy.
-
+URL: https://lama9zvaraj.github.io/Anezka-plavani/
 ## Co vizualizace umí
 
 - **Grafy vývoje času** pro každý styl (kraul, znak, prsa, motýl, polohový závod) a každou trať.
