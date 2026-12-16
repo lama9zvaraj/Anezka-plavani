@@ -157,6 +157,52 @@ dialog h3{font-size:24px}
 .dlgact{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 @media (prefers-reduced-motion:no-preference){.toast{animation:up .25s ease-out}@keyframes up{from{transform:translate(-50%,10px);opacity:0}}}
+/* Živý závod: stopky s mezičasy, velké tlačítko pro mobil u bazénu */
+:root{--good:#0b7a43}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--good:#5fd394}}
+:root[data-theme="dark"]{--good:#5fd394}
+body.live-open{overflow:hidden}
+.live{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.live-top{display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.live-top h2{font-size:24px;flex:1}
+.live-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.live-in{max-width:720px;margin:0 auto;padding:14px 16px 20px;display:grid;gap:12px}
+.live-set{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.live-set .field select{padding:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{flex:1;border:0;background:transparent;padding:9px 6px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{cursor:default}
+.live-ref{font-size:13px;color:var(--muted);line-height:1.5}
+.live-ref b{color:var(--ink)}
+.live-tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:1px 7px;border-radius:999px;background:var(--gold-bg);color:var(--gold);margin-right:4px}
+.live-tag.ok{background:var(--soft);color:var(--good)}
+.live-warn{color:var(--bad);font-weight:600}
+.live-clock{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(60px,19vw,104px);line-height:1;text-align:center;margin-top:4px}
+.live-sub{text-align:center;color:var(--muted);font-weight:600;font-size:15px}
+.live-delta{text-align:center;font-family:var(--display);font-weight:700;font-size:clamp(38px,11vw,58px);line-height:1;font-variant-numeric:tabular-nums}
+.live-delta.ahead{color:var(--good)}.live-delta.behind{color:var(--bad)}
+.live-delta small{display:block;font-family:var(--body);font-size:14px;font-weight:600;color:var(--muted);margin-top:6px;line-height:1.35}
+.live-pb{display:inline-block;margin-top:6px;background:var(--gold-bg);color:var(--gold);font-family:var(--body);font-size:15px;font-weight:700;padding:3px 10px;border-radius:999px}
+.live-chart svg{width:100%;height:auto;display:block}
+.live-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.live-tbl th,.live-tbl td{padding:6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.live-tbl th{font-size:12px;color:var(--muted);font-weight:600}
+.live-tbl th:first-child,.live-tbl td:first-child{text-align:left}
+.live-tbl .ahead{color:var(--good)}.live-tbl .behind{color:var(--bad)}
+.live-tbl td small{display:block;font-size:12px;color:var(--muted)}
+.live-tbl td.ahead small,.live-tbl td.behind small{color:inherit;opacity:.8}
+.live-foot{border-top:1px solid var(--line);background:var(--bg);padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.live-foot-in{max-width:720px;margin:0 auto;display:grid;gap:8px}
+.live-tap{width:100%;min-height:96px;border:0;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-size:38px;font-weight:700;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;line-height:1.1}
+.live.running .live-tap{min-height:min(32vh,260px)}
+.live.started .live-set{display:none}
+.live-tap.finish{background:var(--ink);color:var(--bg)}
+.live-tap:active{filter:brightness(1.15)}
+.live-tap small{display:block;font-family:var(--body);font-size:16px;font-weight:600;opacity:.85;letter-spacing:0}
+.live-row{display:flex;gap:8px}
+.live-row .btn{flex:1;padding:11px 8px}
+@media (max-width:420px){.live-set{gap:8px}.live-tbl{font-size:13px}.live-tbl th,.live-tbl td{padding:5px 4px}}
 </style>
 </head>
 <body>
@@ -185,6 +231,7 @@ dialog h3{font-size:24px}
     <label class="toggle"><input type="checkbox" id="pbOnly"> jen osobní rekordy</label>
     <span class="spacer"></span>
     <button class="btn" id="csvBtn" type="button" hidden>Stáhnout CSV</button>
+    <button class="btn" id="liveBtn" type="button">⏱ Živý závod</button>
     <button class="btn primary" id="addBtn" type="button">+ Přidat čas</button>
   </div>
 </div>
@@ -234,6 +281,28 @@ dialog h3{font-size:24px}
     <div style="margin-top:12px"><button class="btn" type="button" id="moreBtn" hidden>Zobrazit další</button></div>
   </section>
 </main>
+
+<div class="live" id="live" hidden role="dialog" aria-modal="true" aria-labelledby="liveH">
+  <div class="live-top"><h2 id="liveH">⏱ Živý závod</h2><button class="btn" type="button" id="liveClose">Zavřít</button></div>
+  <div class="live-body"><div class="live-in">
+    <div class="live-set">
+      <div class="field"><label for="lStroke">Styl</label><select id="lStroke"></select></div>
+      <div class="field"><label for="lDist">Trať</label><select id="lDist"></select></div>
+      <div class="field"><label id="lPoolL">Bazén</label><div class="seg" id="lPool" role="group" aria-labelledby="lPoolL"><button type="button" data-p="25">25 m</button><button type="button" data-p="50">50 m</button></div></div>
+      <div class="field"><label for="lRef">Porovnat s</label><select id="lRef"></select></div>
+    </div>
+    <div class="live-ref" id="liveRef"></div>
+    <div class="live-clock" id="liveClock" aria-live="off">0:00.0</div>
+    <div class="live-sub" id="liveSub"></div>
+    <div class="live-delta" id="liveDelta" aria-live="polite" hidden></div>
+    <div class="live-chart" id="liveChart"></div>
+    <div class="tscroll"><table class="live-tbl" id="liveTbl"></table></div>
+  </div></div>
+  <div class="live-foot"><div class="live-foot-in">
+    <button class="live-tap" type="button" id="liveTap">START</button>
+    <div class="live-row"><button class="btn" type="button" id="liveUndo" hidden>↶ Vrátit poslední</button><button class="btn danger" type="button" id="liveReset" hidden>Zrušit</button><button class="btn primary" type="button" id="liveSave" hidden>Uložit jako start</button></div>
+  </div></div>
+</div>
 
 <dialog id="dlg">
   <form id="form" novalidate>
@@ -663,6 +732,7 @@ $("moreBtn").onclick = () => { shown += 50; renderRaces(); };
 function renderAll(){
   BY = derive();
   renderChips(); renderStats(); renderTabs(); renderChart(); renderGap(); renderPb(); renderRank(); renderBars(); renderSeason(); renderRaces();
+  if (!LV.hidden) liveRender();
 }
 
 // ---------- form ----------
@@ -704,6 +774,7 @@ $("form").addEventListener("submit", async ev => {
     place: place && place>0 ? place : null, race: $("fRace").value.trim(), source: editing ? (editing.source||"manual") : "manual" };
   const note = $("fNote").value.trim(); if (note) doc.note = note;
   if (editing && editing.splits && evKey(editing)===evKey(doc)) doc.splits = editing.splits;
+  if (!editing && livePending && livePending.ev===evKey(doc) && livePending.splits.length) doc.splits = livePending.splits;
   if (editing && typeof editing.excelTime === "number") doc.excelTime = editing.excelTime;
   const bestTxt = $("fBest").value.trim(), best = bestTxt ? parseTime(bestTxt) : null;
   if (bestTxt && best == null){ $("fErr").textContent = "Nejrychlejší čas ročníku zadejte jako 1:14.79 nebo 38.55."; return; }
@@ -747,6 +818,179 @@ $("delBtn").onclick = async () => {
   catch(e){ $("fErr").textContent = e && e.error === "pin" ? "Nesprávný PIN." : "Smazání se nepovedlo."; }
 };
 function toast(msg){ const t = document.createElement("div"); t.className="toast"; t.textContent = msg; document.body.append(t); setTimeout(()=>t.remove(), 3200); }
+
+// ---------- živý závod: stopky s mezičasy ----------
+const LIVE_KEY = "anezka-live";
+const live = {stroke:"", dist:0, pool:25, refId:"", t0:null, laps:[], done:false};
+try { Object.assign(live, JSON.parse(localStorage.getItem(LIVE_KEY) || "{}")); } catch(e){}
+const liveStore = () => { try { localStorage.setItem(LIVE_KEY, JSON.stringify(live)); } catch(e){} };
+let livePending = null, liveTimer = 0, wakeLock = null, lastTap = 0, resetArmed = false;
+const LV = $("live");
+const liveRunning = () => live.t0 != null && !live.done;
+const nLaps = () => Math.max(1, Math.ceil(live.dist / live.pool));
+const lapM = i => Math.min(live.dist, (i+1) * live.pool);
+const poolOf = r => r.csps && r.csps.pool ? r.csps.pool : null;
+const fmtD = d => (d < 0 ? "−" : "+") + fmtTime(Math.abs(d));
+const dCls = d => d < -0.005 ? "ahead" : d > 0.005 ? "behind" : "";
+const lenWord = n => n === 1 ? "bazén" : n < 5 ? "bazény" : "bazénů";
+function fmtClock(t){ const m = Math.floor(t/60), s = Math.floor((t - m*60)*10)/10; return `${m}:${s.toFixed(1).padStart(4,"0")}`; }
+function localToday(){ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function cleanSplits(r){ return Array.isArray(r.splits) ? r.splits.filter(s => Array.isArray(s) && s[0] > 0 && s[0] < r.distance && s[1] > 0 && s[1] < r.time).sort((a,b) => a[0]-b[0]) : []; }
+function interp(P, m){ for (let i = 1; i < P.length; i++) if (m <= P[i][0] + 1e-9){ const [a,ta] = P[i-1], [b,tb] = P[i]; return ta + (tb-ta)*(m-a)/(b-a); } return P[P.length-1][1]; }
+function liveProfile(ref, all){
+  const D = ref.distance, T = ref.time, own = cleanSplits(ref);
+  if (own.length){
+    const known = new Set(own.map(s => s[0])), P = [[0,0], ...own, [D,T]];
+    const gaps = [...Array(nLaps()-1)].some((_,i) => !known.has(lapM(i)));
+    return {at: m => interp(P,m), exact: m => m === D || known.has(m), kind:"splits",
+      text: "mezičasy přímo z tohoto startu" + (gaps ? " (body mezi nimi jsou dopočtené, v tabulce ≈)" : "")};
+  }
+  const src = all.filter(r => r !== ref && cleanSplits(r).length).sort((a,b) => b.date.localeCompare(a.date))[0];
+  if (src){
+    const P = [[0,0], ...cleanSplits(src), [D, src.time]].map(([m,t]) => [m, t/src.time*T]);
+    return {at: m => interp(P,m), exact: m => m === D, kind:"profile",
+      text: `tento start mezičasy nemá, proto odhad: rozložení sil ze startu ${fmtDate(src.date)} přepočtené na ${fmtTime(T)}`};
+  }
+  return {at: m => T*m/D, exact: m => m === D, kind:"even",
+    text: `mezičasy nejsou k dispozici, čas je rozložený rovnoměrně (${fmtTime(T*Math.min(live.pool,D)/D)} na bazén). Start ze skoku je rychlejší, první bazén proto vyjde příznivěji.`};
+}
+function liveInfo(){
+  const all = races.filter(r => r.stroke === live.stroke && r.distance === live.dist).sort((a,b) => a.time-b.time || a.date.localeCompare(b.date));
+  if (!all.length) return null;
+  const same = all.filter(r => !poolOf(r) || poolOf(r) === live.pool);
+  const pb = (same.length ? same : all)[0];
+  const ref = (live.refId && all.find(r => r.id === live.refId)) || pb;
+  return {all, pb, ref, prof: liveProfile(ref, all)};
+}
+function liveFill(info){
+  if (!live.stroke || !SMAP[live.stroke]){ const ev = state.ev ? state.ev.split("-") : ["kraul","100"]; live.stroke = ev[0]; live.dist = +ev[1]; }
+  if (!DISTANCES.includes(live.dist)) live.dist = 100;
+  $("lStroke").innerHTML = STROKES.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  $("lStroke").value = live.stroke;
+  const cnt = d => races.filter(r => r.stroke === live.stroke && r.distance === d).length;
+  $("lDist").innerHTML = DISTANCES.map(d => { const n = cnt(d); return `<option value="${d}">${d} m${n ? ` (${n}×)` : ""}</option>`; }).join("");
+  $("lDist").value = String(live.dist);
+  $("lRef").innerHTML = info
+    ? info.all.filter((r,i) => i < 15 || r === info.ref || cleanSplits(r).length).map(r => `<option value="${esc(r.id)}">${r === info.pb ? "★ rekord " : ""}${fmtTime(r.time)} · ${fmtDate(r.date)}${poolOf(r) ? ` · ${poolOf(r)} m` : ""}${cleanSplits(r).length ? " · mezičasy" : ""}</option>`).join("")
+    : `<option value="">zatím bez času</option>`;
+  $("lRef").value = info ? info.ref.id : "";
+  const lock = live.t0 != null;
+  ["lStroke","lDist","lRef"].forEach(id => $(id).disabled = lock);
+  $("lPool").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(+b.dataset.p === live.pool)); b.disabled = lock; });
+  LV.classList.toggle("started", lock);
+  if (lock){ $("liveRef").innerHTML = `<b>${esc(evName(live.stroke+"-"+live.dist))} · bazén ${live.pool} m</b>` + (info ? ` · porovnání s ${info.ref === info.pb ? "rekordem" : "startem"} ${fmtTime(info.ref.time)} <span class="live-tag${info.prof.kind === "splits" ? " ok" : ""}">${info.prof.kind === "splits" ? "skutečné mezičasy" : info.prof.kind === "profile" ? "odhad mezičasů" : "rovnoměrně"}</span>${poolOf(info.ref) && poolOf(info.ref) !== live.pool ? ` <span class="live-warn">(čas z ${poolOf(info.ref)} m bazénu)</span>` : ""}` : " · bez porovnání"); return; }
+  if (!info){ $("liveRef").innerHTML = `Na trati ${esc(evName(live.stroke+"-"+live.dist))} zatím nemá žádný čas. Stopky změří mezičasy bez porovnání.`; return; }
+  const r = info.ref, k = info.prof.kind;
+  $("liveRef").innerHTML = `Porovnání s ${r === info.pb ? "osobním rekordem" : "startem"} <b>${fmtTime(r.time)}</b> (${fmtDate(r.date)}${r.race ? ", "+esc(r.race) : ""}${poolOf(r) ? `, ${poolOf(r)} m bazén` : ""}).<br>` +
+    `<span class="live-tag${k === "splits" ? " ok" : ""}">${k === "splits" ? "skutečné mezičasy" : k === "profile" ? "odhad mezičasů" : "rovnoměrně rozloženo"}</span>${esc(info.prof.text)}` +
+    (poolOf(r) && poolOf(r) !== live.pool ? `<br><span class="live-warn">Pozor: porovnávaný čas je z ${poolOf(r)} m bazénu.</span>` : "");
+}
+function liveChart(info){
+  const L = live.laps.length; if (!info || !L) return "";
+  const N = nLaps(), W = 600, H = 150, pl = 70, mid = H/2;
+  const ds = live.laps.map((t,i) => t - info.prof.at(lapM(i)));
+  const mx = Math.max(0.5, ...ds.map(Math.abs)), bw = (W - pl - 6) / N;
+  let g = `<text x="0" y="22" font-size="17" fill="var(--good)">napřed</text><text x="0" y="${H-8}" font-size="17" fill="var(--bad)">pozadu</text>`;
+  g += `<line x1="${pl}" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--muted)" stroke-opacity=".5" stroke-width="2"/>`;
+  ds.forEach((d,i) => {
+    const h = Math.max(2, Math.abs(d)/mx*(mid-24)), w = Math.min(bw*0.72, 60), x = pl + i*bw + (bw-w)/2, y = d < 0 ? mid-h : mid;
+    g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--${d < 0 ? "good" : "bad"})"/>`;
+    if (N <= 12) g += `<text x="${(x+w/2).toFixed(1)}" y="${(d < 0 ? y-6 : y+h+18).toFixed(1)}" text-anchor="middle" font-size="16" font-weight="600" fill="var(--ink)">${fmtD(d).replace(/^\+/,"+")}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Odstup od porovnávaného času po jednotlivých bazénech">${g}</svg>`;
+}
+function liveRender(){
+  const info = liveInfo(), N = nLaps(), L = live.laps.length;
+  liveFill(info);
+  LV.classList.toggle("running", liveRunning());
+  const tNow = live.t0 == null ? 0 : live.done ? live.laps[L-1] : (Date.now() - live.t0)/1000;
+  $("liveClock").textContent = live.done ? fmtTime(tNow) : fmtClock(tNow);
+  $("liveSub").textContent = live.t0 == null ? `${N} ${lenWord(N)} po ${Math.min(live.pool, live.dist)} m · stopky spustíte tlačítkem START`
+    : live.done ? `Cíl · ${evName(live.stroke+"-"+live.dist)}` : `Plave ${L+1}. ${lenWord(1)} z ${N} · ${lapM(L)} m`;
+  const dl = $("liveDelta"); dl.className = "live-delta"; dl.hidden = true;
+  if (info && L){
+    const m = lapM(L-1), d = live.laps[L-1] - info.prof.at(m), who = info.ref === info.pb ? "rekordu" : "porovnávanému startu";
+    dl.hidden = false; dl.classList.add(dCls(d) || "x");
+    if (live.done){
+      const pbNew = live.laps[L-1] < info.pb.time;
+      dl.innerHTML = `${fmtD(d)} s<small>oproti ${who} ${fmtTime(info.ref.time)}</small>${pbNew ? `<span class="live-pb">Nový osobní rekord!</span>` : ""}`;
+    } else {
+      dl.innerHTML = `${fmtD(d)} s<small>na ${m} m oproti ${who}${info.prof.exact(m) ? "" : " (odhad)"} · v tomto tempu cíl ≈ ${fmtTime(info.ref.time + d)}</small>`;
+    }
+  } else if (info && live.t0 != null){
+    dl.hidden = false; dl.innerHTML = `<small>Cíl pro ${lapM(0)} m podle ${info.ref === info.pb ? "rekordu" : "porovnávaného startu"}: ${info.prof.exact(lapM(0)) ? "" : "≈ "}${fmtTime(info.prof.at(lapM(0)))}</small>`;
+  }
+  $("liveChart").innerHTML = liveChart(info);
+  const t = $("liveTbl");
+  if (!L){ t.innerHTML = ""; }
+  else {
+    let h = `<thead><tr><th>Trať</th><th>Čas</th><th>Bazén</th>${info ? "<th>Porovnání</th><th>Rozdíl</th>" : ""}</tr></thead><tbody>`;
+    live.laps.forEach((c,i) => {
+      const m = lapM(i), prev = i ? live.laps[i-1] : 0;
+      h += `<tr><td>${m} m</td><td class="num">${fmtTime(c)}</td><td>${fmtTime(c-prev)}</td>`;
+      if (info){
+        const rc = info.prof.at(m), rp = i ? info.prof.at(lapM(i-1)) : 0, d = c - rc, dlap = (c-prev) - (rc-rp);
+        h += `<td>${info.prof.exact(m) ? "" : "≈ "}${fmtTime(rc)}</td><td class="num ${dCls(d)}">${fmtD(d)}<small>bazén ${fmtD(dlap)}</small></td>`;
+      }
+      h += `</tr>`;
+    });
+    t.innerHTML = h + `</tbody>`;
+  }
+  const tap = $("liveTap");
+  tap.hidden = live.done; tap.classList.toggle("finish", liveRunning() && L === N-1);
+  tap.innerHTML = live.t0 == null ? "START" : L === N-1 ? `CÍL<small>${live.dist} m</small>` : `OBRÁTKA<small>${lapM(L)} m · ${L+1}/${N}</small>`;
+  $("liveUndo").hidden = !L;
+  $("liveReset").hidden = live.t0 == null; resetArmed = false;
+  $("liveReset").textContent = live.done ? "Nový závod" : "Zrušit";
+  $("liveReset").className = live.done ? "btn" : "btn danger";
+  $("liveSave").hidden = !live.done || $("addBtn").hidden;
+  liveBtnLabel();
+}
+function liveBtnLabel(){ const b = $("liveBtn"); if (b) b.textContent = liveRunning() ? "⏱ Závod běží" : "⏱ Živý závod"; }
+function tickStart(){ clearInterval(liveTimer); liveTimer = setInterval(() => { if (liveRunning()) $("liveClock").textContent = fmtClock((Date.now() - live.t0)/1000); }, 50); }
+function tickStop(){ clearInterval(liveTimer); liveTimer = 0; }
+async function keepAwake(){ try { if ("wakeLock" in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch(e){} }
+function releaseWake(){ try { if (wakeLock) wakeLock.release(); } catch(e){} wakeLock = null; }
+const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch(e){} };
+function liveTap(){
+  if (live.done) return;
+  const now = Date.now();
+  if (live.t0 == null){ live.t0 = now; live.laps = []; lastTap = now; liveStore(); tickStart(); keepAwake(); buzz(40); liveRender(); return; }
+  if (now - lastTap < 2000) return;            // ochrana proti nechtěnému dvojitému klepnutí
+  lastTap = now;
+  live.laps.push(Math.round((now - live.t0)/10)/100);
+  if (live.laps.length >= nLaps()){ live.done = true; tickStop(); releaseWake(); buzz([80,60,80]); } else buzz(40);
+  liveStore(); liveRender();
+}
+function openLive(){ LV.hidden = false; document.body.classList.add("live-open"); if (liveRunning()){ tickStart(); keepAwake(); } liveRender(); }
+function closeLive(){ LV.hidden = true; document.body.classList.remove("live-open"); tickStop(); releaseWake(); liveBtnLabel(); }
+$("liveBtn").onclick = openLive;
+$("liveClose").onclick = closeLive;
+$("liveTap").addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); liveTap(); });
+$("liveTap").addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat){ e.preventDefault(); liveTap(); } });
+$("liveTap").addEventListener("click", e => e.preventDefault());
+$("liveUndo").onclick = () => { if (!live.laps.length) return; live.laps.pop(); if (live.done){ live.done = false; tickStart(); keepAwake(); } lastTap = 0; liveStore(); liveRender(); };
+$("liveReset").onclick = () => {
+  if (liveRunning() && !resetArmed){ resetArmed = true; $("liveReset").textContent = "Opravdu zrušit?"; setTimeout(() => { if (resetArmed){ resetArmed = false; $("liveReset").textContent = "Zrušit"; } }, 3000); return; }
+  live.t0 = null; live.laps = []; live.done = false; tickStop(); releaseWake(); liveStore(); liveRender();
+};
+$("lStroke").onchange = e => { live.stroke = e.target.value; live.refId = ""; liveStore(); liveRender(); };
+$("lDist").onchange = e => { live.dist = +e.target.value; live.refId = ""; liveStore(); liveRender(); };
+$("lRef").onchange = e => { live.refId = e.target.value; liveStore(); liveRender(); };
+$("lPool").querySelectorAll("button").forEach(b => b.onclick = () => { live.pool = +b.dataset.p; live.refId = ""; liveStore(); liveRender(); });
+$("liveSave").onclick = () => {
+  const T = live.laps[live.laps.length-1];
+  openDlg(null);
+  $("fStroke").value = live.stroke; $("fDist").value = String(live.dist);
+  $("fDate").value = localToday(); $("fTime").value = fmtTime(T);
+  $("fNote").value = `ručně stopováno, bazén ${live.pool} m`;
+  livePending = {ev: `${live.stroke}-${live.dist}`, splits: live.laps.slice(0,-1).map((t,i) => [lapM(i), t])};
+};
+dlg.addEventListener("close", () => { livePending = null; });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !LV.hidden && !dlg.open) closeLive(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !LV.hidden && liveRunning()) keepAwake(); });
+liveBtnLabel();
+if (liveRunning() && Date.now() - live.t0 < 3600e3) setTimeout(openLive, 0);   // obnovení po nechtěném zavření stránky
 
 // ---------- controls ----------
 $("yearSel").onchange = e => { state.year = e.target.value; saveUi(); renderAll(); };
