@@ -1,0 +1,31 @@
+/* Fotky k závodním časům */
+.fcount{display:block;white-space:nowrap;margin:2px 0 0 8px;padding:5px 8px}
+.fcount.has{color:var(--ink);font-weight:600}
+.fgridp{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.fph{border:0;padding:0;background:transparent;text-align:left;cursor:pointer;display:grid;gap:6px;min-width:0;align-content:start}
+.fph .pic{position:relative;display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--soft)}
+.fph img{width:100%;height:100%;object-fit:cover;display:block}
+.fph .tagk{position:absolute;left:6px;top:6px;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface);color:var(--ink)}
+.fph .tagk.vyhlaseni{background:var(--gold-bg);color:var(--gold)}
+.fph .cap{font-size:13px;line-height:1.35;min-width:0}
+.fph .cap b{font-family:var(--display);font-size:16px}
+.fph .cap span{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fpin input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);width:130px}
+dialog.fgal{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.fgal-in{padding:20px;display:grid;gap:14px}
+.fgal-top{display:flex;gap:12px;align-items:flex-start}
+.fgal-top>div{flex:1;min-width:0}
+.fadd{display:flex;flex-wrap:wrap;gap:8px}
+.fadd .btn{flex:1 1 200px;min-height:46px}
+dialog.flb{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#05090e;color:#f2f6fa;overflow:hidden}
+.flb[open]{display:flex;flex-direction:column}
+.flb-pic{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+.flb-pic img{max-width:100%;max-height:100%;object-fit:contain}
+.flb-msg{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:14px;color:#f2f6fa}
+.flb .nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:64px;border:0;border-radius:10px;background:rgba(5,9,14,.6);color:#fff;font-size:30px;cursor:pointer}
+.flb .nav.p{left:8px}.flb .nav.n{right:8px}
+.flb-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px max(14px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:#0f1822}
+.flb-bar .cap{flex:1 1 260px;min-width:0;font-size:14px}
+.flb-bar .btn{background:#1d2a38;border-color:#34475a;color:#f2f6fa;min-height:42px}
+.flb-bar .btn.danger{color:#ff9d94}

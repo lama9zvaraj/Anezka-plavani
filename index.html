@@ -204,6 +204,7 @@ body.live-open{overflow:hidden}
 .live-row .btn{flex:1;padding:11px 8px}
 @media (max-width:420px){.live-set{gap:8px}.live-tbl{font-size:13px}.live-tbl th,.live-tbl td{padding:5px 4px}}
 </style>
+<link rel="stylesheet" href="fotky.css">
 </head>
 <body>
 
@@ -275,6 +276,8 @@ body.live-open{overflow:hidden}
     <div class="tscroll"><table class="season" id="seasonTable"></table></div>
   </section>
 
+  <section class="card" id="photoCard" hidden></section>
+
   <section class="card">
     <div class="sh"><h2>Všechny starty</h2><span class="sub" id="raceCount"></span></div>
     <div class="tscroll"><table id="raceTable"></table></div>
@@ -326,6 +329,7 @@ body.live-open{overflow:hidden}
       <span class="spacer"></span>
       <button class="btn" type="button" id="cancelBtn">Zrušit</button>
       <button class="btn primary" type="submit" id="saveBtn">Uložit čas</button>
+      <button class="btn" type="submit" id="saveFotoBtn" hidden>Uložit a přidat fotky</button>
     </div>
   </form>
 </dialog>
@@ -337,6 +341,7 @@ body.live-open{overflow:hidden}
 const API_URL = "https://script.google.com/macros/s/AKfycbyAG_EwLo62yEX_86OiWvYQrp-LjFVcFowHZqPMaIe18M6uKYTl1NoLf5-4nbk25COa/exec";
 /* ========================================================= */
 </script>
+<script src="fotky.js"></script>
 <script>
 (() => {
 const STROKES = [
@@ -582,7 +587,7 @@ function renderChart(){
     tip.innerHTML = `<div class="note">${fmtDate(r.date)}</div><b>${fmtTime(r.time)}</b> ${r._isPb && !r._first ? '<span class="or">OSOBÁK</span>' : ""}
       <div>${esc(r.race)}</div>
       <div class="note">${r.place ? r.place+". místo" : ""}${dPrev!=null ? `${r.place?" · ":""}proti minule <span class="${dPrev>0?"good":"worse"}">${fmtDelta(dPrev)}</span>` : (r._first ? "první start" : "")}</div>
-      ${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${cmpLine(r)}`;
+      ${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${cmpLine(r)}${Fotky.active && Fotky.count(r.id) ? `<div class="note">📷 ${Fotky.count(r.id)} ${Fotky.word(Fotky.count(r.id))}</div>` : ""}`;
     tip.hidden = false;
     const px = best.x/sx, py = best.y/sx; const tw = tip.offsetWidth;
     tip.style.left = Math.min(Math.max(0, px + 14), rect.width - tw) + "px";
@@ -666,13 +671,14 @@ function renderRaces(){
     list.map(r => { const d = r._prev!=null ? r._prev - r.time : null;
       const splits = Array.isArray(r.splits) && r.splits.length ? `<div class="split">mezičasy: ${r.splits.map(s=>`${s[0]} m ${fmtTime(s[1])}`).join(" · ")}</div>` : "";
       return `<tr><td style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td><span class="ev" style="--c:${sColor(r.stroke)}"><span class="dot"></span>${esc(evName(evKey(r)))}</span></td>
+      <td><span class="ev" style="--c:${sColor(r.stroke)}"><span class="dot"></span>${esc(evName(evKey(r)))}</span>${Fotky.active ? Fotky.cell(r.id) : ""}</td>
       <td class="t r">${fmtTime(r.time)} ${r._isPb && !r._first ? '<span class="or" title="osobní rekord">OR</span>' : ""}</td>
       <td class="r num">${d==null ? '<span class="note">první</span>' : `<span class="${d>0?"good":"worse"}">${fmtDelta(d)}</span>`}</td>
       <td class="r">${r.place ? r.place+"." : "–"}</td>
       <td class="r14">${hasCmp(r) ? `${r.csps.rank2014===1?`<span class="top14">${rz(r.csps)}</span>`:rz(r.csps)}<span class="gap">${r.csps.rank2014===1 && r.time<=r.csps.best2014 ? "nejrychlejší" : "+"+fmtTime(r.time-r.csps.best2014)+" s"}</span>` : '<span class="note">–</span>'}</td>
       <td class="race">${esc(r.race)}${r.note?` <span class="note">· ${esc(r.note)}</span>`:""}${typeof r.excelTime==="number" && Math.abs(r.excelTime-r.time)>0.105?` <span class="note">· v Excelu ${fmtTime(r.excelTime)}, opraveno podle oficiálních výsledků</span>`:""}${splits}</td>
       ${canWrite?`<td><button class="iconbtn" data-edit="${esc(r.id)}" aria-label="Upravit start">Upravit</button></td>`:""}</tr>`; }).join("") + `</tbody>`;
+  Fotky.bind(t);
   t.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openDlg(races.find(r=>r.id===b.dataset.edit)));
 }
 
@@ -731,7 +737,7 @@ let shown = 30;
 $("moreBtn").onclick = () => { shown += 50; renderRaces(); };
 function renderAll(){
   BY = derive();
-  renderChips(); renderStats(); renderTabs(); renderChart(); renderGap(); renderPb(); renderRank(); renderBars(); renderSeason(); renderRaces();
+  renderChips(); renderStats(); renderTabs(); renderChart(); renderGap(); renderPb(); renderRank(); renderBars(); renderSeason(); renderRaces(); Fotky.renderSection(filtered());
   if (!LV.hidden) liveRender();
 }
 
@@ -744,6 +750,7 @@ function openDlg(r){
   editing = r || null; delArmed = false;
   $("dlgTitle").textContent = r ? "Upravit start" : "Nový čas ze závodu";
   $("delBtn").hidden = !r; $("delBtn").textContent = "Smazat";
+  $("saveFotoBtn").hidden = !Fotky.active;
   $("fErr").textContent = "";
   const ev = state.ev ? state.ev.split("-") : ["kraul","50"];
   $("fStroke").value = r ? r.stroke : (state.stroke || ev[0]);
@@ -765,6 +772,7 @@ $("addBtn").onclick = () => openDlg(null);
 $("cancelBtn").onclick = () => dlg.close();
 $("form").addEventListener("submit", async ev => {
   ev.preventDefault();
+  const thenPhotos = ev.submitter === $("saveFotoBtn");
   const time = parseTime($("fTime").value);
   const date = $("fDate").value;
   if (!date){ $("fErr").textContent = "Vyplňte datum závodu."; return; }
@@ -790,7 +798,7 @@ $("form").addEventListener("submit", async ev => {
   // PB check before save
   const prior = races.filter(r => evKey(r)===evKey(doc) && (!editing || r.id!==editing.id));
   const isPb = prior.length > 0 && doc.time < Math.min(...prior.map(r=>r.time));
-  $("saveBtn").disabled = true;
+  $("saveBtn").disabled = $("saveFotoBtn").disabled = true;
   try {
     const id = editing ? editing.id : `m-${doc.stroke}${doc.distance}-${date}-${Math.random().toString(36).slice(2,8)}`;
     const res = await api({action:"save", pin, row:{...doc, id}});
@@ -802,19 +810,20 @@ $("form").addEventListener("submit", async ev => {
     dlg.close();
     state.ev = evKey(doc); if (state.stroke && state.stroke !== doc.stroke) state.stroke = ""; saveUi();
     toast(isPb ? `Nový osobní rekord: ${evName(evKey(doc))} ${fmtTime(doc.time)}!` : (editing ? "Start upraven." : "Čas uložen."));
+    if (thenPhotos) Fotky.open(id);
   } catch(e){
     $("fErr").textContent = e && e.error === "pin" ? "Nesprávný PIN." : e && e.error === "no_pin_set" ? "Ve skriptu není nastavený PIN (vlastnost PIN)." :
       "Uložení se nepovedlo" + (e && e.error ? ` (${e.error})` : "") + ". Zkuste to prosím znovu.";
     if (e && e.error === "pin") setPin("");
-  } finally { $("saveBtn").disabled = false; }
+  } finally { $("saveBtn").disabled = $("saveFotoBtn").disabled = false; }
 });
 $("delBtn").onclick = async () => {
   if (!editing || !API_URL) return;
-  if (!delArmed){ delArmed = true; $("delBtn").textContent = "Opravdu smazat?"; return; }
+  if (!delArmed){ delArmed = true; const n = Fotky.count(editing.id); $("delBtn").textContent = n ? `Opravdu smazat i s fotkami (${n})?` : "Opravdu smazat?"; return; }
   const pin = $("fPin").value.trim();
   if (!pin){ $("fErr").textContent = "Zadejte PIN pro zápis."; return; }
   try { const res = await api({action:"delete", pin, id: editing.id}); if (!res.ok) throw res;
-    setPin(pin); races = races.filter(r => r.id !== editing.id); renderAll(); dlg.close(); toast("Start smazán."); }
+    setPin(pin); races = races.filter(r => r.id !== editing.id); Fotky.forget(editing.id); renderAll(); dlg.close(); toast("Start smazán."); }
   catch(e){ $("fErr").textContent = e && e.error === "pin" ? "Nesprávný PIN." : "Smazání se nepovedlo."; }
 };
 function toast(msg){ const t = document.createElement("div"); t.className="toast"; t.textContent = msg; document.body.append(t); setTimeout(()=>t.remove(), 3200); }
@@ -1006,6 +1015,44 @@ let rT; new ResizeObserver(() => { clearTimeout(rT); rT = setTimeout(() => { ren
 
 // ---------- data ----------
 const banner = msg => { const b = $("banner"); b.textContent = msg || ""; b.hidden = !msg; };
+const blob64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.slice(f.result.indexOf(",")+1)); f.onerror = no; f.readAsDataURL(b); });
+// Fotky leží soukromě na Disku Google, stránka je dostane jen přes skript a po zadání PINu.
+const sheetPhotos = (() => {
+  const cache = new Map(); let queue = [], timer = 0;
+  const must = async body => { const res = await api(body); if (!res.ok) throw res; return res; };
+  const toUrl = b64 => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type:"image/jpeg"}));
+  async function flush(){          // náhledy se stahují po dávkách, ať skript neběží pro každý zvlášť
+    timer = 0; const all = queue; queue = [];
+    for (let i = 0; i < all.length; i += 12){
+      const part = all.slice(i, i+12);
+      must({action:"photoData", pin: getPin(), size:"thumb", ids: part.map(x => x.id)})
+        .then(res => part.forEach(x => res.data[x.id] ? x.ok(toUrl(res.data[x.id])) : x.no({error:"Fotka na Disku chybí."})), e => part.forEach(x => x.no(e)));
+    }
+  }
+  return {
+    pin: {get: getPin, set: setPin},
+    src(p, size){
+      const k = size + p.id;
+      if (!cache.has(k)){
+        const job = size === "thumb"
+          ? new Promise((ok, no) => { queue.push({id: p.id, ok, no}); timer ||= setTimeout(flush, 30); })
+          : must({action:"photoData", pin: getPin(), size, ids:[p.id]}).then(res => { if (!res.data[p.id]) throw {error:"Fotka na Disku chybí."}; return toUrl(res.data[p.id]); });
+        cache.set(k, job); job.catch(() => cache.delete(k));
+      }
+      return cache.get(k);
+    },
+    async upload(race, kind, f, pin){
+      const res = await must({action:"photoAdd", pin, race, kind, w: f.w, h: f.h, full: await blob64(f.full), thumb: await blob64(f.thumb)});
+      cache.set("thumb"+res.photo.id, Promise.resolve(URL.createObjectURL(f.thumb))); cache.set("full"+res.photo.id, Promise.resolve(URL.createObjectURL(f.full)));
+      return res.photo;
+    },
+    setKind: (p, kind, pin) => must({action:"photoKind", pin, id: p.id, kind}),
+    remove: (p, pin) => must({action:"photoDelete", pin, id: p.id})
+  };
+})();
+Fotky.init({ esc, races: () => races, backend: sheetPhotos, reload: () => load(),
+  label: r => ({title: `${evName(evKey(r))} · ${fmtTime(r.time)}`, sub: [r.place && r.place+". místo", fmtDate(r.date), r.race].filter(Boolean).join(" · ")}),
+  onChange: () => { renderRaces(); Fotky.renderSection(filtered()); } });
 renderAll();
 async function api(body){
   const r = await fetch(API_URL, {method:"POST", body: JSON.stringify(body)});   // text/plain = bez CORS preflightu
@@ -1029,7 +1076,10 @@ async function load(){
     catch(e){ throw {error: "Skript neodpověděl daty. Nejčastěji je nasazení nastavené jinak než „Kdo má přístup: Kdokoli“, nebo adresa API_URL nekončí /exec."}; }
     if (!res.ok && res.error === "pin"){ askReadPin(); return; }
     if (!res.ok) throw res;
-    races = clean(res.rows || []); renderAll(); banner("");
+    races = clean(res.rows || []);
+    // starší verze skriptu fotky neumí a pole photos neposílá: pak se fotky na stránce vůbec neukážou
+    Fotky.set({photos: res.photos || [], supported: !!(res.photos || res.photosLocked), locked: !!res.photosLocked, canAdd: true});
+    renderAll(); banner("");
     if (!races.length) offerImport();
   } catch(e){ banner("Časy se nepodařilo načíst z tabulky Google. " + (e && e.error ? e.error : "")); }
 }
